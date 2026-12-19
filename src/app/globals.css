@@ -1,26 +1,62 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --surface-raised: #ffffff;
+  --surface-base: #f1f0ec;
+  --surface-sidebar: #f5f6f9;
+  --border-default: #e2e0e6;
+  --border-subtle: #f0eeeb;
+  --border-sidebar: #c0bebc;
+  --text-primary: #353241;
+  --heading: #18171d;
+  --text-secondary: #5f5f69;
+  --text-tertiary: #6c6c77;
+  --text-muted: #8a8a96;
+  --disabled-bg: #e5e5e8;
+  --disabled-text: #a6a6ad;
+  --danger: #d94848;
+  --success: #1a9e58;
+  --warning-bg: #fff4e5;
+  --warning-text: #b06810;
+  --action-primary: #592eff;
+  --action-secondary: #fafaf8;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--surface-raised);
+  --color-foreground: var(--heading);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: #18171d;
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Range input styling for Crop photo zoom slider */
+input[type="range"].crop-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: #e2e0e6;
+  outline: none;
+}
+
+input[type="range"].crop-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #18171d;
+  cursor: pointer;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
