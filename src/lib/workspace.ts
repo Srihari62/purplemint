@@ -381,15 +381,14 @@ export async function fetchShellProfile(supabase: SupabaseClient): Promise<{
   profile: CreatorProfile;
   isDemoMode: boolean;
 }> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
 
-  if (user) {
+  if (userId) {
     const { data: ownProfile } = await supabase
       .from("creator_profiles")
       .select("*")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .maybeSingle();
 
     if (ownProfile) {
@@ -409,24 +408,25 @@ export async function fetchShellProfile(supabase: SupabaseClient): Promise<{
 export async function fetchDashboardWorkspace(
   supabase: SupabaseClient
 ): Promise<BookingsWorkspaceBundle> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
 
   let profile: CreatorProfile | null = null;
   let isDemoMode = true;
 
-  if (user) {
+  if (userId) {
     const { data: ownProfile } = await supabase
       .from("creator_profiles")
       .select("*")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .maybeSingle();
 
     if (ownProfile) {
       profile = ownProfile as CreatorProfile;
       isDemoMode = false;
-      await seedStarterContentForCreator(supabase, profile.id);
+      if (!profile.onboarding_completed) {
+        await seedStarterContentForCreator(supabase, profile.id);
+      }
     }
   }
 

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useWorkspace } from "@/components/dashboard/DashboardShell";
 import type { CallBooking, CreatorProfile } from "@/lib/types";
 
 export type DashboardModuleKey =
@@ -18,17 +19,14 @@ interface ModuleViewsClientProps {
   moduleKey: DashboardModuleKey;
   title: string;
   description: string;
-  profile: CreatorProfile;
-  bookings: CallBooking[];
 }
 
 export function ModuleViewsClient({
   moduleKey,
   title,
   description,
-  profile,
-  bookings,
 }: ModuleViewsClientProps) {
+  const { profile, bookings } = useWorkspace();
   const [toast, setToast] = useState<string | null>(null);
 
   function notify(msg: string) {

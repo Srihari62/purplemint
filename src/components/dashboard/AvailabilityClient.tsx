@@ -4,7 +4,7 @@ import React, { useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { useDashboardNavGuard } from "@/components/dashboard/DashboardShell";
+import { useDashboardNavGuard, useWorkspace } from "@/components/dashboard/DashboardShell";
 import {
   DAYS_ORDER,
   DEFAULT_WEEKLY_HOURS,
@@ -13,20 +13,10 @@ import {
 } from "@/lib/theme";
 import type {
   AvailabilitySettings,
-  CallBooking,
-  CreatorProfile,
   DateOverride,
   DayName,
   WeeklyHoursMap,
 } from "@/lib/types";
-
-interface AvailabilityClientProps {
-  initialProfile: CreatorProfile;
-  initialSettings: AvailabilitySettings;
-  initialOverrides: DateOverride[];
-  initialBookings: CallBooking[];
-  isDemoMode: boolean;
-}
 
 const TIMEZONES = [
   "Asia/Kolkata (IST)",
@@ -42,44 +32,44 @@ const MONTHS_CAL = [
   { year: 2026, monthIdx: 11, name: "December 2026", short: "Dec", upper: "DEC", days: 31, startOffsetMon: 1 },
 ];
 
-export function AvailabilityClient({
-  initialProfile,
-  initialSettings,
-  initialOverrides,
-  initialBookings,
-  isDemoMode,
-}: AvailabilityClientProps) {
+export function AvailabilityClient() {
   const router = useRouter();
   const supabase = createClient();
+  const {
+    profile,
+    setProfile,
+    availability,
+    setAvailability,
+    overrides,
+    setOverrides,
+    bookings,
+    isDemoMode,
+  } = useWorkspace();
 
-  const [profile, setProfile] = useState<CreatorProfile>(initialProfile);
-  const [savedSettings, setSavedSettings] = useState<AvailabilitySettings>(initialSettings);
+  const [savedSettings, setSavedSettings] = useState<AvailabilitySettings>(availability);
   const [savedProfileBarter, setSavedProfileBarter] = useState({
-    barter_enabled: initialProfile.barter_enabled,
-    barter_min_value_inr: initialProfile.barter_min_value_inr,
-    barter_notes: initialProfile.barter_notes || "",
+    barter_enabled: profile.barter_enabled,
+    barter_min_value_inr: profile.barter_min_value_inr,
+    barter_notes: profile.barter_notes || "",
   });
 
   // Editable draft state
   const [activeTab, setActiveTab] = useState<"availability" | "pricing">("availability");
-  const [timezone, setTimezone] = useState(initialSettings.timezone);
+  const [timezone, setTimezone] = useState(availability.timezone);
   const [weeklyHours, setWeeklyHours] = useState<WeeklyHoursMap>(
-    initialSettings.weekly_hours || DEFAULT_WEEKLY_HOURS
+    availability.weekly_hours || DEFAULT_WEEKLY_HOURS
   );
-  const [breakMinutes, setBreakMinutes] = useState(initialSettings.break_minutes);
-  const [noticeHours, setNoticeHours] = useState(initialSettings.notice_hours);
-  const [bookAheadDays, setBookAheadDays] = useState(initialSettings.book_ahead_days);
+  const [breakMinutes, setBreakMinutes] = useState(availability.break_minutes);
+  const [noticeHours, setNoticeHours] = useState(availability.notice_hours);
+  const [bookAheadDays, setBookAheadDays] = useState(availability.book_ahead_days);
 
   // Pricing + Barter state
-  const [videoPrice, setVideoPrice] = useState(initialSettings.video_30_price_inr);
-  const [voicePrice, setVoicePrice] = useState(initialSettings.voice_15_price_inr);
-  const [brandPrice, setBrandPrice] = useState(initialSettings.brand_30_price_inr);
-  const [barterEnabled, setBarterEnabled] = useState(initialProfile.barter_enabled);
-  const [barterMinValue, setBarterMinValue] = useState(initialProfile.barter_min_value_inr);
-  const [barterNotes, setBarterNotes] = useState(initialProfile.barter_notes || "");
-
-  // Overrides state
-  const [overrides, setOverrides] = useState<DateOverride[]>(initialOverrides);
+  const [videoPrice, setVideoPrice] = useState(availability.video_30_price_inr);
+  const [voicePrice, setVoicePrice] = useState(availability.voice_15_price_inr);
+  const [brandPrice, setBrandPrice] = useState(availability.brand_30_price_inr);
+  const [barterEnabled, setBarterEnabled] = useState(profile.barter_enabled);
+  const [barterMinValue, setBarterMinValue] = useState(profile.barter_min_value_inr);
+  const [barterNotes, setBarterNotes] = useState(profile.barter_notes || "");
 
   // C25 inline add hours editor state
   const [addingDay, setAddingDay] = useState<DayName | null>(null);
@@ -175,6 +165,7 @@ export function AvailabilityClient({
       }
 
       setSavedSettings(nextSettings);
+      setAvailability(nextSettings);
       setSavedProfileBarter({
         barter_enabled: barterEnabled,
         barter_min_value_inr: barterMinValue,
@@ -292,7 +283,7 @@ export function AvailabilityClient({
   const bookedDaysInMonth = useMemo(() => {
     const map = new Map<number, number>();
     const monthStr = String(activeCal.monthIdx + 1).padStart(2, "0");
-    initialBookings.forEach((b) => {
+    bookings.forEach((b) => {
       if (b.status !== "upcoming" && b.status !== "pending") return;
       const [y, m, d] = b.scheduled_date.split("-");
       if (Number(y) === activeCal.year && m === monthStr) {
@@ -301,7 +292,7 @@ export function AvailabilityClient({
       }
     });
     return map;
-  }, [initialBookings, activeCal]);
+  }, [bookings, activeCal]);
 
   const activeMonthOverrides = useMemo(() => {
     return overrides.filter((o) => o.month_label === activeCal.upper);
@@ -310,7 +301,7 @@ export function AvailabilityClient({
   const affectedCallsInSelection = useMemo(() => {
     if (selectedCalDays.length === 0) return [];
     const monthStr = String(activeCal.monthIdx + 1).padStart(2, "0");
-    return initialBookings.filter((b) => {
+    return bookings.filter((b) => {
       if (b.status !== "upcoming" && b.status !== "pending") return false;
       const [y, m, d] = b.scheduled_date.split("-");
       return (
@@ -319,7 +310,7 @@ export function AvailabilityClient({
         selectedCalDays.includes(Number(d))
       );
     });
-  }, [selectedCalDays, initialBookings, activeCal]);
+  }, [selectedCalDays, bookings, activeCal]);
 
   const selectedRangeSummary = useMemo(() => {
     if (selectedCalDays.length === 0) return "Select dates on the calendar";

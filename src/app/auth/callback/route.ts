@@ -4,7 +4,15 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next");
+  const rawNext = searchParams.get("next");
+  const next = rawNext && rawNext.startsWith("/") ? rawNext : null;
+
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const forwardedProto = request.headers.get("x-forwarded-proto") || "https";
+  const baseUrl =
+    process.env.NODE_ENV !== "development" && forwardedHost
+      ? `${forwardedProto}://${forwardedHost}`
+      : origin;
 
   if (code) {
     const supabase = await createClient();
@@ -18,11 +26,11 @@ export async function GET(request: Request) {
         .maybeSingle();
 
       if (profile?.onboarding_completed) {
-        return NextResponse.redirect(`${origin}/bookings`);
+        return NextResponse.redirect(`${baseUrl}/bookings`);
       }
-      return NextResponse.redirect(`${origin}${next || "/onboarding"}`);
+      return NextResponse.redirect(`${baseUrl}${next || "/onboarding"}`);
     }
   }
 
-  return NextResponse.redirect(`${origin}/auth?error=oauth_callback_failed`);
+  return NextResponse.redirect(`${baseUrl}/auth?error=oauth_callback_failed`);
 }

@@ -3,13 +3,8 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import type { CallBooking, CreatorProfile } from "@/lib/types";
-
-interface CallsDashboardClientProps {
-  initialProfile: CreatorProfile;
-  initialBookings: CallBooking[];
-  isDemoMode: boolean;
-}
+import { useWorkspace } from "@/components/dashboard/DashboardShell";
+import type { CallBooking } from "@/lib/types";
 
 const DECLINE_REASONS = [
   "I’m not available then",
@@ -18,18 +13,13 @@ const DECLINE_REASONS = [
   "Other",
 ];
 
-export function CallsDashboardClient({
-  initialProfile,
-  initialBookings,
-  isDemoMode,
-}: CallsDashboardClientProps) {
+export function CallsDashboardClient() {
   const supabase = createClient();
+  const { profile, setProfile, bookings, setBookings, isDemoMode } = useWorkspace();
 
-  const [profile, setProfile] = useState<CreatorProfile>(initialProfile);
-  const [bookings, setBookings] = useState<CallBooking[]>(initialBookings);
   const [audience, setAudience] = useState<"fan" | "brand">("fan");
   const [showPastCalls, setShowPastCalls] = useState(false);
-  const [showIntro, setShowIntro] = useState(!initialProfile.bookings_setup_completed);
+  const [showIntro, setShowIntro] = useState(!profile.bookings_setup_completed);
 
   // Side panel (C23), Decline modal (C36), More menu (C49), Lobby modal (C48/C50)
   const [selectedBooking, setSelectedBooking] = useState<CallBooking | null>(null);

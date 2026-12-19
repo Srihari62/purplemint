@@ -4,13 +4,41 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { CreatorProfile } from "@/lib/types";
+import type {
+  AvailabilitySettings,
+  CallBooking,
+  CreatorProfile,
+  DateOverride,
+} from "@/lib/types";
+import type { BookingsWorkspaceBundle } from "@/lib/workspace";
 
 type NavGuardFn = (href: string) => boolean;
 
 const DashboardGuardContext = createContext<{
   registerGuard: (fn: NavGuardFn | null) => void;
 } | null>(null);
+
+interface WorkspaceContextValue {
+  profile: CreatorProfile;
+  setProfile: React.Dispatch<React.SetStateAction<CreatorProfile>>;
+  bookings: CallBooking[];
+  setBookings: React.Dispatch<React.SetStateAction<CallBooking[]>>;
+  availability: AvailabilitySettings;
+  setAvailability: React.Dispatch<React.SetStateAction<AvailabilitySettings>>;
+  overrides: DateOverride[];
+  setOverrides: React.Dispatch<React.SetStateAction<DateOverride[]>>;
+  isDemoMode: boolean;
+}
+
+const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
+
+export function useWorkspace(): WorkspaceContextValue {
+  const ctx = useContext(WorkspaceContext);
+  if (!ctx) {
+    throw new Error("useWorkspace must be used inside DashboardShell");
+  }
+  return ctx;
+}
 
 export function useDashboardNavGuard(guardFn: NavGuardFn) {
   const ctx = useContext(DashboardGuardContext);
@@ -28,21 +56,27 @@ export function useDashboardNavGuard(guardFn: NavGuardFn) {
 }
 
 interface DashboardShellProps {
-  profile: CreatorProfile;
-  isDemoMode?: boolean;
+  initialWorkspace: BookingsWorkspaceBundle;
   onGuardNavigate?: (href: string) => boolean;
   children: React.ReactNode;
 }
 
 export function DashboardShell({
-  profile,
-  isDemoMode = false,
+  initialWorkspace,
   onGuardNavigate,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
+
+  const [profile, setProfile] = useState<CreatorProfile>(initialWorkspace.profile);
+  const [bookings, setBookings] = useState<CallBooking[]>(initialWorkspace.bookings);
+  const [availability, setAvailability] = useState<AvailabilitySettings>(
+    initialWorkspace.availability
+  );
+  const [overrides, setOverrides] = useState<DateOverride[]>(initialWorkspace.overrides);
+  const isDemoMode = initialWorkspace.isDemoMode;
 
   const [reminderState, setReminderState] = useState<"hidden" | "upcoming" | "live">("hidden");
   const [globalLobbyOpen, setGlobalLobbyOpen] = useState(false);
@@ -88,8 +122,21 @@ export function DashboardShell({
   }
 
   return (
-    <DashboardGuardContext.Provider value={{ registerGuard }}>
-      <div className="flex min-h-screen bg-white text-[#18171d]">
+    <WorkspaceContext.Provider
+      value={{
+        profile,
+        setProfile,
+        bookings,
+        setBookings,
+        availability,
+        setAvailability,
+        overrides,
+        setOverrides,
+        isDemoMode,
+      }}
+    >
+      <DashboardGuardContext.Provider value={{ registerGuard }}>
+        <div className="flex min-h-screen bg-white text-[#18171d]">
       {/* Fixed/Sticky Sidebar (266px exact from Figma 3:3834) */}
       <aside className="sticky top-0 flex h-screen w-[266px] shrink-0 flex-col border-r border-[#c0bebc] bg-[#f5f6f9] select-none">
         {/* Brand Header with Creators.app rounded-square logo mark */}
@@ -403,6 +450,7 @@ export function DashboardShell({
         )}
       </div>
       </div>
-    </DashboardGuardContext.Provider>
+      </DashboardGuardContext.Provider>
+    </WorkspaceContext.Provider>
   );
 }

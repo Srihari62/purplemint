@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { fetchShellProfile } from "@/lib/workspace";
+import { fetchDashboardWorkspace } from "@/lib/workspace";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
 async function DashboardShellLoader({
@@ -11,10 +11,10 @@ async function DashboardShellLoader({
 }) {
   await connection();
   const supabase = await createClient();
-  const { profile, isDemoMode } = await fetchShellProfile(supabase);
+  const bundle = await fetchDashboardWorkspace(supabase);
 
   return (
-    <DashboardShell profile={profile} isDemoMode={isDemoMode}>
+    <DashboardShell initialWorkspace={bundle}>
       {children}
     </DashboardShell>
   );
